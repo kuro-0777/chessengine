@@ -8,10 +8,18 @@ to it at 2700 (details in [explanation.md](explanation.md#8-measured-strength)).
 - Team name: TODO
 - Members: TODO
 
+## Language and requirements
+
+- **Language:** C++17, standard library only. No compiler extensions, no external libraries, no
+  neural network. The opening book is compiled into the program, so the engine needs no data files.
+- **Compiler:** `g++` with C++17 support (GCC 8 or newer), or Clang. Tested with GCC 16.2 (MinGW-w64)
+  on Windows 11.
+- **Dependencies:** none for the engine. Only the optional helper scripts in `tools/` need
+  Python 3 and python-chess (`pip install chess`).
+
 ## Build
 
-Needs `g++` with C++17 (GCC 8 or newer, or Clang). The engine is a single executable built from
-seven source files.
+The engine is a single executable built from seven source files.
 
 **Windows (PowerShell, MinGW g++):**
 
@@ -52,6 +60,17 @@ Both print `info string perft depth 4 nodes 197281 time ...` (then `bestmove 000
 after perft).
 
 ## Run
+
+```powershell
+.\build\engine.exe
+```
+
+```bash
+./build/engine
+```
+
+The engine then waits for UCI commands on standard input. In Cute Chess, add it as an engine with
+command `build/engine.exe` (Windows) or `build/engine` (Linux/macOS) and protocol UCI.
 
 ### Play against it in the terminal
 
@@ -164,7 +183,7 @@ Both end with `bestmove f3f7` (Scholar's mate) and a `score mate 1` line before 
 | `uci` | Engine name, options, `uciok` |
 | `isready` | `readyok`, also while thinking |
 | `ucinewgame` | Clears the hash table and history |
-| `setoption name Hash value <MB>` | Hash table size, 1-4096 MB (default 64) |
+| `setoption name Hash value <MB>` | Hash table size, 1-4096 MB (default 64). Any other `setoption` is accepted and ignored |
 | `position startpos [moves e2e4 ...]` | Start position plus moves |
 | `position fen <fen> [moves ...]` | Any position plus moves |
 | `go wtime <ms> btime <ms> [winc <ms> binc <ms>] [movestogo <n>]` | Search with a game clock |
@@ -174,8 +193,11 @@ Both end with `bestmove f3f7` (Scholar's mate) and a `score mate 1` line before 
 | `d` | Print the current position as FEN |
 | `quit` | Exit |
 
-A bare `go` searches to depth 6. From the standard start position the engine first plays from a
-small opening book (`info string book`).
+Every `go` is answered with `bestmove` in coordinate notation (`e2e4`, promotions as `e7e8q`), or
+`bestmove 0000` when the side to move has no legal move. Every line of output is flushed at once.
+A `go` with no limit for the side to move (bare `go`, or only the other side's clock) searches to
+depth 6, so a search never runs forever unless `go infinite` asks for it. From the standard start
+position the engine first plays from a small opening book (`info string book`).
 
 ## Compare it with Stockfish
 
@@ -236,6 +258,13 @@ options.
 
 [explanation.md](explanation.md) explains each of these in detail.
 
-## Notes
-- One search thread; the main thread keeps reading UCI commands while it thinks.
-- Standard library only, no neural network; the opening book is self-written.
+## Resource use
+- **CPU:** one search thread, so one core. A second thread only waits for UCI input (`stop`,
+  `isready`, `quit`) while the search runs and uses no CPU.
+- **Memory:** about 64 MB, almost all of it the hash table; lower it with
+  `setoption name Hash value <MB>`. Nothing else grows during a game.
+- **Stack:** search depth is capped at 128 plies, about 300 KB of stack at most.
+- **Time:** keeps 30 ms per move in reserve for GUI and OS lag, and never plans to use more than
+  half of the remaining clock on one move. A fixed `movetime` is respected the same way.
+- **Files, network, processes:** none. The engine reads only standard input and writes only
+  standard output.

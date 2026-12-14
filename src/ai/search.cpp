@@ -471,7 +471,7 @@ SearchResult think(Position &pos, const SearchLimits &limits, const std::atomic<
     result.bestMove = S.rootBest = legal.moves[0];
     if (legal.count == 1 && S.hardMs >= 0) return result; // forced move: don't spend clock time
 
-    const int maxDepth = std::min(limits.depth > 0 ? limits.depth : MAX_PLY, MAX_PLY - 2);
+    const int maxDepth = std::clamp(limits.depth, 1, MAX_PLY - 2); // "go depth 0" still answers
     int score = 0;
     for (int depth = 1; depth <= maxDepth; ++depth) {
         S.selDepth = 0;

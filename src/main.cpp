@@ -76,21 +76,23 @@ static void handlePosition(Position &pos, istringstream &ss) {
 static void handleGo(Position &pos, istringstream &ss) {
     stopSearch();
     SearchLimits limits;
-    bool hasLimit = false;
+    bool depthGiven = false;
     int perftDepth = 0;
     string token;
     while (ss >> token) {
-        if (token == "depth") { ss >> limits.depth; hasLimit = true; }
-        else if (token == "movetime") { ss >> limits.moveTimeMs; hasLimit = true; }
-        else if (token == "wtime") { ss >> limits.whiteTimeMs; hasLimit = true; }
-        else if (token == "btime") { ss >> limits.blackTimeMs; hasLimit = true; }
+        if (token == "depth") { ss >> limits.depth; depthGiven = true; }
+        else if (token == "movetime") ss >> limits.moveTimeMs;
+        else if (token == "wtime") ss >> limits.whiteTimeMs;
+        else if (token == "btime") ss >> limits.blackTimeMs;
         else if (token == "winc") ss >> limits.whiteIncrementMs;
         else if (token == "binc") ss >> limits.blackIncrementMs;
         else if (token == "movestogo") ss >> limits.movesToGo;
-        else if (token == "infinite") { limits.infinite = true; hasLimit = true; }
-        else if (token == "perft") { ss >> perftDepth; hasLimit = true; }
+        else if (token == "infinite") limits.infinite = true;
+        else if (token == "perft") ss >> perftDepth;
     }
-    if (!hasLimit) limits.depth = 6; // bare "go"
+    // Nothing limits this search (bare "go", or only the other side's clock): don't run forever.
+    const int myTime = pos.side == WHITE ? limits.whiteTimeMs : limits.blackTimeMs;
+    if (!limits.infinite && !depthGiven && limits.moveTimeMs < 0 && myTime < 0) limits.depth = 6;
 
     if (perftDepth > 0) {
         auto t0 = chrono::steady_clock::now();
